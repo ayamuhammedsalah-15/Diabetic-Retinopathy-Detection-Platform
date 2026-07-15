@@ -1,0 +1,71 @@
+global:
+  smtp_smarthost: 'localhost:587'
+  smtp_from: 'alerts@eye-disease-mlops.com'
+  smtp_auth_username: 'alerts@eye-disease-mlops.com'
+  smtp_auth_password: 'your-email-password'
+
+route:
+  group_by: ['alertname']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 1h
+  receiver: 'web.hook'
+  routes:
+    - match:
+        severity: critical
+      receiver: 'critical-alerts'
+    - match:
+        severity: high
+      receiver: 'high-alerts'
+    - match:
+        severity: medium
+      receiver: 'medium-alerts'
+
+receivers:
+  - name: 'web.hook'
+    webhook_configs:
+      - url: 'http://mlops-core:8000/webhooks/alerts'
+        send_resolved: true
+
+  - name: 'critical-alerts'
+    email_configs:
+      - to: 'admin@eye-disease-mlops.com'
+        subject: '[CRITICAL] MLOps Alert: {{ .GroupLabels.alertname }}'
+        body: |
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Labels: {{ range .Labels.SortedPairs }}{{ .Name }}={{ .Value }} {{ end }}
+          {{ end }}
+    slack_configs:
+      - api_url: 'YOUR_SLACK_WEBHOOK_URL'
+        channel: '#mlops-critical'
+        title: 'Critical MLOps Alert'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ end }}'
+
+  - name: 'high-alerts'
+    email_configs:
+      - to: 'ops-team@eye-disease-mlops.com'
+        subject: '[HIGH] MLOps Alert: {{ .GroupLabels.alertname }}'
+        body: |
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          {{ end }}
+    slack_configs:
+      - api_url: 'YOUR_SLACK_WEBHOOK_URL'
+        channel: '#mlops-alerts'
+        title: 'High Priority MLOps Alert'
+
+  - name: 'medium-alerts'
+    slack_configs:
+      - api_url: 'YOUR_SLACK_WEBHOOK_URL'
+        channel: '#mlops-monitoring'
+        title: 'MLOps Alert'
+
+inhibit_rules:
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'dev', 'instance']

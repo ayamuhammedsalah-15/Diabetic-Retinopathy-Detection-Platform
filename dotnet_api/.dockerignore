@@ -1,0 +1,14 @@
+**/.dockerignore
+**/.git
+**/.gitignore
+**/README.md
+**/.vscode/
+**/.vs/
+**/bin/
+**/obj/
+**/out/
+**/uploads/
+**/.DS_Store/
+**/Thumbs.db
+**/*.bak
+**/Security.bak/

@@ -1,0 +1,69 @@
+# Multi-stage Dockerfile for secure .NET API deployment
+# Stage 1: Build
+FROM mcr.microsoft.com/dotnet/sdk:8.0-alpine AS build
+WORKDIR /src
+
+# Copy csproj and restore as distinct layers
+COPY ["dotnet_api/EyeDiseaseAPI.csproj", "EyeDiseaseAPI/"]
+RUN dotnet restore "EyeDiseaseAPI/EyeDiseaseAPI.csproj"
+
+# Copy everything else and build
+COPY . .
+WORKDIR "/src/EyeDiseaseAPI"
+RUN dotnet build "EyeDiseaseAPI.csproj" -c Release -o /app/build
+
+# Stage 2: Publish
+FROM build AS publish
+RUN dotnet publish "EyeDiseaseAPI.csproj" -c Release -o /app/publish
+
+# Stage 3: Final secure runtime
+FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine AS final
+
+# Security: Create non-root user
+RUN addgroup -g 1001 -S appgroup && \
+    adduser -u 1001 -S appuser -G appgroup
+
+# Security: Install security updates and required packages
+RUN apk update && \
+    apk upgrade && \
+    apk add --no-cache \
+    curl \
+    ca-certificates \
+    tzdata && \
+    rm -rf /var/cache/apk/*
+
+# Security: Set secure permissions
+WORKDIR /app
+COPY --from=publish /app/publish .
+
+# Security: Create secure directories with proper permissions
+RUN mkdir -p /app/SecureStorage/Images /app/logs /app/temp && \
+    chown -R appuser:appgroup /app && \
+    chmod -R 750 /app && \
+    chmod -R 700 /app/SecureStorage && \
+    chmod -R 700 /app/logs
+
+# Security: Remove unnecessary files and packages
+RUN rm -rf /usr/share/doc /usr/share/man /usr/share/info /usr/local/share/man && \
+    find /usr/local -type f -name "*.a" -delete && \
+    find /usr/lib -name "*.la" -delete && \
+    find /usr/lib -name "*.so" -size +10M -delete
+
+# Security: Set environment variables for security
+ENV ASPNETCORE_ENVIRONMENT=Production
+ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_HTTPS_PORTS=8081
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+
+# Switch to non-root user
+USER appuser
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:8080/security/health || exit 1
+
+# Expose ports
+EXPOSE 8080 8081
+
+# Start the application
+ENTRYPOINT ["dotnet", "EyeDiseaseAPI.dll"]

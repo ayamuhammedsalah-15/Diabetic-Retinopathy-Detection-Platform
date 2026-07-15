@@ -1,0 +1,59 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  # - "first_rules.yml"
+  # - "second_rules.yml"
+
+scrape_configs:
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # MLOps Core Service
+  - job_name: 'mlops-core'
+    static_configs:
+      - targets: ['mlops-core:8000']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  # MLOps Dashboard API
+  - job_name: 'mlops-dashboard'
+    static_configs:
+      - targets: ['mlops-dashboard:8080']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  # AI Model Service
+  - job_name: 'ai-model-service'
+    static_configs:
+      - targets: ['ai-model-service:8000']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  # ASP.NET Core API
+  - job_name: 'dotnet-api'
+    static_configs:
+      - targets: ['dotnet-api:80']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  # PostgreSQL Exporter
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres:5432']
+    scrape_interval: 30s
+
+  # Redis Exporter
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+    scrape_interval: 30s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093

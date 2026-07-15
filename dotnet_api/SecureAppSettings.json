@@ -1,0 +1,50 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning",
+      "Microsoft.AspNetCore.Hosting": "Information",
+      "EyeDiseaseAPI.Security": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "JwtSettings": {
+    "Key": "super-secret-access-key-change-in-production-min-256-bits",
+    "RefreshKey": "super-secret-refresh-key-change-in-production-min-256-bits", 
+    "Issuer": "EyeDiseaseAPI",
+    "Audience": "EyeDiseaseClients",
+    "AccessTokenExpiration": "00:15:00",
+    "RefreshTokenExpiration": "7.00:00:00"
+  },
+  "Encryption": {
+    "Key": "base64-encoded-256-bit-encryption-key-change-in-production",
+    "IV": "base64-encoded-128-bit-iv-change-in-production"
+  },
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=localhost;Database=eyedisease_secure;Username=eyedisease_user;Password=secure_password_change_me"
+  },
+  "Cors": {
+    "AllowedOrigins": [
+      "https://app.eyedisease.com",
+      "https://doctor.eyedisease.com", 
+      "https://admin.eyedisease.com"
+    ]
+  },
+  "RateLimit": {
+    "DefaultRequestsPerMinute": 100,
+    "LoginRequestsPerMinute": 5,
+    "UploadRequestsPerMinute": 10,
+    "PredictionRequestsPerMinute": 20
+  },
+  "Security": {
+    "EnableIpBlocking": true,
+    "EnableRequestLogging": true,
+    "MaxRequestSize": 52428800,
+    "SessionTimeout": "00:30:00"
+  },
+  "AiService": {
+    "Url": "http://localhost:8000",
+    "ApiKey": "internal-ai-service-key-change-in-production",
+    "Timeout": "00:01:00"
+  }
+}
